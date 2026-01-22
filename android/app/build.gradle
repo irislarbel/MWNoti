@@ -13,6 +13,8 @@ if (localPropertiesFile.exists()) {
     }
 }
 
+def kakaoNativeAppKey = localProperties.getProperty('kakao.native.app.key')
+
 def flutterVersionCode = localProperties.getProperty("flutter.versionCode")
 if (flutterVersionCode == null) {
     flutterVersionCode = "1"
@@ -27,10 +29,14 @@ android {
     namespace = "com.irislarbel.mwnoti"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
-
+    manifestPlaceholders = [kakaoNativeAppKey: kakaoNativeAppKey]
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
     }
 
     defaultConfig {

@@ -1,28 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:mwnoti/loading_screen.dart';
 import 'package:kakao_flutter_sdk_share/kakao_flutter_sdk_share.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mwnoti/template_models.dart';
+import 'package:mwnoti/template_editor.dart';
 
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  
-  // .env 파일 로드 (환경 변수 관리)
-  await dotenv.load(fileName: ".env");
-
-  // .env에서 네이티브 앱 키 가져오기
-  String kakaoKey = dotenv.env['KAKAO_NATIVE_APP_KEY'] ?? '';
-
-  // 키가 비어있으면 경고 로그 출력
-  if (kakaoKey.isEmpty) {
-    debugPrint('.env파일에 KAKAO_NATIVE_APP_KEY가 없음');
-  }
-
-  KakaoSdk.init(nativeAppKey: kakaoKey);
-
-  runApp(const MyApp());
+void main() {
+  runApp(const MaterialApp(
+    home: LoadingScreen(),
+  ));
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class MainApp extends StatelessWidget {
+  final String platformName; 
+
+  const MainApp({super.key, required this.platformName});
 
   @override
   Widget build(BuildContext context) {
@@ -32,70 +24,128 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.yellow),
         useMaterial3: true,
       ),
-      home: const MyHomePage(title: '카카오톡 공유하기 데모'),
+      home: MainHomePage(title: '카카오톡 공유하기 데모', platformName: platformName),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
+class MainHomePage extends StatefulWidget {
+  final String platformName;
+  const MainHomePage({super.key, required this.title, required this.platformName});
+  
   final String title;
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<MainHomePage> createState() => _MainHomePageState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
+class _MainHomePageState extends State<MainHomePage> {
   
-  // 카카오톡 공유 함수
   void _shareKakao() async {
-    // 기본 템플릿 만들기 (Feed 타입)
-    final FeedTemplate defaultFeed = FeedTemplate(
-      content: Content(
-        title: '오늘의 디저트',
-        description: '아메리카노, 빵, 케익',
-        imageUrl: Uri.parse(
-            'https://mud-kage.kakao.com/dn/NTmhS/btqfEUdFAUf/FjKzkZsnoeE4o19klTOVI1/openlink_640x640s.jpg'),
-        link: Link(
-            webUrl: Uri.parse('https://developers.kakao.com'),
-            mobileWebUrl: Uri.parse('https://developers.kakao.com')),
-      ),
-      buttons: [
-        Button(
-          title: '자세히 보기',
+    final prefs = await SharedPreferences.getInstance();
+    String? jsonString = prefs.getString('saved_template_config');
+    
+    TemplateConfig config;
+    if (jsonString != null) {
+      config = TemplateConfig.fromRawJson(jsonString);
+    } else {
+      config = TemplateConfig.presets[0];
+    }
+
+    // 템플릿 종류에 따라 카카오 SDK 객체 생성
+    DefaultTemplate template;
+
+    if (config is FeedConfig) {
+      template = FeedTemplate(
+        content: Content(
+          title: config.contentTitle ?? '제목 없음',
+          description: config.contentDescription ?? '내용 없음',
+          imageUrl: Uri.parse(config.contentImageUrl ?? ''),
           link: Link(
-            webUrl: Uri.parse('https://developers.kakao.com'),
-            mobileWebUrl: Uri.parse('https://developers.kakao.com'),
+            webUrl: Uri.parse(config.contentLinkWebUrl ?? ''), 
+            mobileWebUrl: Uri.parse(config.contentLinkMobileWebUrl ?? '')
           ),
         ),
-      ],
-    );
+        buttons: [
+          Button(
+            title: '자세히 보기', 
+            link: Link(
+              webUrl: Uri.parse(config.contentLinkWebUrl ?? ''), 
+              mobileWebUrl: Uri.parse(config.contentLinkMobileWebUrl ?? '')
+            )
+          ),
+        ],
+      );
+    } else if (config is CommerceConfig) {
+      template = CommerceTemplate(
+        content: Content(
+          title: config.title,
+          description: config.description,
+          imageUrl: Uri.parse(config.imageUrl),
+          link: Link(webUrl: Uri.parse(config.webUrl), mobileWebUrl: Uri.parse(config.webUrl)),
+        ),
+        commerce: Commerce(
+          regularPrice: config.regularPrice,
+          discountPrice: config.discountPrice,
+        ),
+        buttons: [
+          Button(title: '구매하기', link: Link(webUrl: Uri.parse(config.webUrl), mobileWebUrl: Uri.parse(config.webUrl))),
+        ],
+      );
+    } else if (config is LocationConfig) {
+      template = LocationTemplate(
+        address: config.address,
+        addressTitle: config.addressTitle,
+        content: Content(
+          title: config.title,
+          description: config.description,
+          imageUrl: Uri.parse(config.imageUrl),
+          link: Link(webUrl: Uri.parse(config.webUrl), mobileWebUrl: Uri.parse(config.webUrl)),
+        ),
+        buttons: [
+          Button(title: '위치 보기', link: Link(webUrl: Uri.parse(config.webUrl), mobileWebUrl: Uri.parse(config.webUrl))),
+        ],
+      );
+    } else if (config is TextConfig) {
+      template = TextTemplate(
+        text: config.text,
+        link: Link(webUrl: Uri.parse(config.webUrl), mobileWebUrl: Uri.parse(config.webUrl)),
+        buttonTitle: config.buttonTitle,
+      );
+    } else {
+      // Fallback
+      template = FeedTemplate(
+        content: Content(title: '오류', imageUrl: Uri.parse(''), link: Link()),
+      );
+    }
 
-    // 카카오톡 설치 여부 확인
+    // 공유 실행
     bool isKakaoTalkSharingAvailable = await ShareClient.instance.isKakaoTalkSharingAvailable();
 
     if (isKakaoTalkSharingAvailable) {
       try {
-        Uri uri = await ShareClient.instance.shareDefault(template: defaultFeed);
+        Uri uri = await ShareClient.instance.shareDefault(template: template);
         await ShareClient.instance.launchKakaoTalk(uri);
-        print('카카오톡 공유 완료');
       } catch (error) {
-        print('카카오톡 공유 실패 $error');
-        if (mounted) {
-           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('공유 실패: $error')));
-        }
+        debugPrint('카카오톡 공유 실패 $error');
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('공유 실패: $error')));
       }
     } else {
       try {
-        Uri shareUrl = await WebSharerClient.instance.makeDefaultUrl(template: defaultFeed);
+        Uri shareUrl = await WebSharerClient.instance.makeDefaultUrl(template: template);
         await launchBrowserTab(shareUrl, popupOpen: true);
       } catch (error) {
-        print('카카오톡 공유 실패 $error');
-        if (mounted) {
-           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('공유 실패: $error')));
-        }
+        debugPrint('공유 실패 $error');
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('공유 실패: $error')));
       }
     }
+  }
+
+  void _openTemplateEditor() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const TemplateEditor()),
+    );
   }
 
   @override
@@ -104,23 +154,45 @@ class _MyHomePageState extends State<MyHomePage> {
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         title: Text(widget.title),
+        actions: [
+          IconButton(
+            onPressed: _openTemplateEditor,
+            icon: const Icon(Icons.settings),
+            tooltip: '템플릿 수정',
+          )
+        ],
       ),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            const Text(
-              '아래 버튼을 눌러 메시지를 보내보세요.',
-              style: TextStyle(fontSize: 18),
+            Container(
+              padding: const EdgeInsets.all(16),
+              margin: const EdgeInsets.only(bottom: 20),
+              decoration: BoxDecoration(
+                color: Colors.grey[200],
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                '감지된 OS: ${widget.platformName}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
             ),
-            const SizedBox(height: 20),
+            const Text(
+              '오른쪽 상단의 설정 아이콘을 눌러\n원하는 템플릿(피드, 쇼핑, 위치 등)을 선택하세요.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 16),
+            ),
+            const SizedBox(height: 30),
             ElevatedButton.icon(
               onPressed: _shareKakao,
               icon: const Icon(Icons.share),
               label: const Text('카카오톡 공유하기'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.yellow, // 카카오 컬러 느낌
+                backgroundColor: Colors.yellow, 
                 foregroundColor: Colors.black,
+                padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
               ),
             ),
           ],

@@ -39,18 +39,18 @@ abstract class TemplateConfig {
   static List<TemplateConfig> presets = [
     // 1. 기본 피드
     FeedConfig(
-      contentTitle: '제목이들어가는자리',
-      contentDescription: '설명을쓰는자리',
-      contentImageUrl: 'https://picsum.photos/id/20/600/600',
+      contentTitle: '개인 텀블러 사용으로 환경보호에 동참해 주세요! 음료 가격을 할인해 드립니다.',
+      contentDescription: '텀블러에 음료를 담아 가실 경우, 500원을 할인해 드립니다. 텀블러 증정 여름 한정 메뉴도 만나보세요.',
+      contentImageUrl: 'https://picsum.photos/id/1/600/600',
       contentImageWidth: 600,
       contentImageHeight: 600,
       contentLinkWebUrl: 'https://naver.com',
       contentLinkMobileWebUrl: 'https://naver.com',
-      itemContentProfileText: '헤더자리',
-      itemContentProfileImageUrl: 'https://picsum.photos/id/20/600/600',
-      itemContentTitleImageText: '다른문장',
-      itemContentTitleImageUrl: 'https://picsum.photos/id/20/600/600',
-      itemContentTitleImageCategory: '부연설명?',
+      itemContentProfileText: '주문해 주셔서 감사합니다.',
+      itemContentProfileImageUrl: 'https://picsum.photos/id/2/600/600',
+      itemContentTitleImageText: '[신제품] 브라우니',
+      itemContentTitleImageUrl: 'https://picsum.photos/id/3/600/600',
+      itemContentTitleImageCategory: '디저트',
       itemContentItems: [
         ItemInfo(item: '데이터1', itemOp: '설명1'),
         ItemInfo(item: '데이터2', itemOp: '설명2'),
@@ -256,6 +256,9 @@ class FeedConfig extends TemplateConfig {
       itemContentTitleImageText: itemContent?['titleImageText'],
       itemContentTitleImageUrl: itemContent?['titleImageUrl'],
       itemContentTitleImageCategory: itemContent?['titleImageCategory'],
+      itemContentItems: (itemContent?['items'] as List<dynamic>?)
+          ?.map((e) => ItemInfo.fromJson(e as Map<String, dynamic>))
+          .toList(),
       itemContentSum: itemContent?['sum'],
       itemContentSumOp: itemContent?['sumOp'],
       

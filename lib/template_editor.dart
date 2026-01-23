@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mwnoti/template_models.dart';
 import 'package:mwnoti/kakao_feed_preview.dart';
+import 'package:kakao_flutter_sdk_share/kakao_flutter_sdk_share.dart';
 
 class TemplateEditor extends StatefulWidget {
   const TemplateEditor({super.key});
@@ -13,17 +14,17 @@ class TemplateEditor extends StatefulWidget {
 class _TemplateEditorState extends State<TemplateEditor> {
   final _formKey = GlobalKey<FormState>();
 
-  // 현재 편집 중인 설정 객체 (기본값: FEED)
+  // 현재 편집 중인 설정 객체
   TemplateConfig _currentConfig = TemplateConfig.presets[0]; 
 
-  // content 컨트롤러
+  // content
   final _contentTitleController = TextEditingController();
   final _contentDescriptionController = TextEditingController();
   final _contentImageUrlController = TextEditingController();
   final _contentLinkWebUrlController = TextEditingController();
   final _contentLinkMobileWebUrlController = TextEditingController();
 
-  // itemContent 컨트롤러
+  // itemContent
   final _itemContentProfileTextController = TextEditingController();
   final _itemContentProfileImageUrlController = TextEditingController();
   final _itemContentTitleImageTextController = TextEditingController();
@@ -32,16 +33,18 @@ class _TemplateEditorState extends State<TemplateEditor> {
   final _itemContentSumController = TextEditingController();
   final _itemContentSumOpController = TextEditingController();
 
-  // social 컨트롤러
+  // 아이템 리스트 관리 변수
+  List<ItemInfo> _itemInfos = [];
+
+  // social
   final _socialLikeCountController = TextEditingController();
   final _socialCommentCountController = TextEditingController();
   final _socialSharedCountController = TextEditingController();
   final _socialViewCountController = TextEditingController();
   final _socialSubscriberCountController = TextEditingController();
 
-  // buttons 컨트롤러
-  final _buttonTitleController = TextEditingController(); // 기본 버튼
-
+  // buttons
+  final _buttonTitleController = TextEditingController();
   final _buttons1TitleController = TextEditingController();
   final _buttons1LinkWebUrlController = TextEditingController();
   final _buttons1LinkMobileWebUrlController = TextEditingController();
@@ -49,7 +52,7 @@ class _TemplateEditorState extends State<TemplateEditor> {
   final _buttons2LinkWebUrlController = TextEditingController();
   final _buttons2LinkMobileWebUrlController = TextEditingController();
 
-  // Commerce & Location & Text 전용 (기존 유지)
+  // Others
   final _regularPriceController = TextEditingController();
   final _discountPriceController = TextEditingController();
   final _addressController = TextEditingController();
@@ -63,7 +66,6 @@ class _TemplateEditorState extends State<TemplateEditor> {
     super.initState();
     _loadConfig();
     
-    // 리스너 일괄 등록
     for (var c in [
       _contentTitleController, _contentDescriptionController, _contentImageUrlController,
       _contentLinkWebUrlController, _contentLinkMobileWebUrlController,
@@ -83,7 +85,6 @@ class _TemplateEditorState extends State<TemplateEditor> {
 
   @override
   void dispose() {
-    // 모든 컨트롤러 일괄 해제
     for (var c in [
       _contentTitleController, _contentDescriptionController, _contentImageUrlController,
       _contentLinkWebUrlController, _contentLinkMobileWebUrlController,
@@ -119,7 +120,6 @@ class _TemplateEditorState extends State<TemplateEditor> {
     });
   }
 
-  // 객체 -> 컨트롤러 값 채우기
   void _syncControllersFromConfig(TemplateConfig config) {
     if (config is FeedConfig) {
       _contentTitleController.text = config.contentTitle ?? '';
@@ -133,6 +133,10 @@ class _TemplateEditorState extends State<TemplateEditor> {
       _itemContentTitleImageTextController.text = config.itemContentTitleImageText ?? '';
       _itemContentTitleImageUrlController.text = config.itemContentTitleImageUrl ?? '';
       _itemContentTitleImageCategoryController.text = config.itemContentTitleImageCategory ?? '';
+      
+      // 리스트 복사
+      _itemInfos = List<ItemInfo>.from(config.itemContentItems ?? []);
+      
       _itemContentSumController.text = config.itemContentSum ?? '';
       _itemContentSumOpController.text = config.itemContentSumOp ?? '';
 
@@ -143,11 +147,9 @@ class _TemplateEditorState extends State<TemplateEditor> {
       _socialSubscriberCountController.text = config.socialSubscriberCount?.toString() ?? '';
       
       _buttonTitleController.text = config.buttonTitle ?? '';
-      
       _buttons1TitleController.text = config.buttons1Title ?? '';
       _buttons1LinkWebUrlController.text = config.buttons1LinkWebUrl ?? '';
       _buttons1LinkMobileWebUrlController.text = config.buttons1LinkMobileWebUrl ?? '';
-      
       _buttons2TitleController.text = config.buttons2Title ?? '';
       _buttons2LinkWebUrlController.text = config.buttons2LinkWebUrl ?? '';
       _buttons2LinkMobileWebUrlController.text = config.buttons2LinkMobileWebUrl ?? '';
@@ -172,7 +174,6 @@ class _TemplateEditorState extends State<TemplateEditor> {
     }
   }
 
-  // 컨트롤러 -> 객체 생성
   TemplateConfig _generateConfigFromControllers() {
     if (_currentConfig is FeedConfig) {
       return FeedConfig(
@@ -187,6 +188,8 @@ class _TemplateEditorState extends State<TemplateEditor> {
         itemContentTitleImageText: _itemContentTitleImageTextController.text.isEmpty ? null : _itemContentTitleImageTextController.text,
         itemContentTitleImageUrl: _itemContentTitleImageUrlController.text.isEmpty ? null : _itemContentTitleImageUrlController.text,
         itemContentTitleImageCategory: _itemContentTitleImageCategoryController.text.isEmpty ? null : _itemContentTitleImageCategoryController.text,
+        itemContentItems: _itemInfos.isEmpty ? null : _itemInfos,
+        
         itemContentSum: _itemContentSumController.text.isEmpty ? null : _itemContentSumController.text,
         itemContentSumOp: _itemContentSumOpController.text.isEmpty ? null : _itemContentSumOpController.text,
         
@@ -254,6 +257,54 @@ class _TemplateEditorState extends State<TemplateEditor> {
     });
   }
 
+  // 아이템 추가 다이얼로그
+  void _addItem() {
+    String item = '';
+    String itemOp = '';
+    
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('아이템 추가'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                decoration: const InputDecoration(labelText: '항목 이름 (예: 케이크)'),
+                onChanged: (v) => item = v,
+              ),
+              TextField(
+                decoration: const InputDecoration(labelText: '설명/가격 (예: 2000원)'),
+                onChanged: (v) => itemOp = v,
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('취소')),
+            TextButton(
+              onPressed: () {
+                if (item.isNotEmpty && itemOp.isNotEmpty) {
+                  setState(() {
+                    _itemInfos.add(ItemInfo(item: item, itemOp: itemOp));
+                  });
+                  Navigator.pop(context);
+                }
+              },
+              child: const Text('추가'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _removeItem(int index) {
+    setState(() {
+      _itemInfos.removeAt(index);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -304,7 +355,6 @@ class _TemplateEditorState extends State<TemplateEditor> {
                     ),
                     const Divider(height: 30),
 
-                    // 1. 공통 필드 (제목, 설명, 이미지, 링크) - Feed, Commerce, Location 다 씀
                     if (_currentConfig is! TextConfig) ...[
                       _buildTextField('제목', _contentTitleController),
                       const SizedBox(height: 10),
@@ -314,7 +364,6 @@ class _TemplateEditorState extends State<TemplateEditor> {
                       const SizedBox(height: 10),
                     ],
 
-                    // 2. Feed 전용 고급 설정 (접이식)
                     if (_currentConfig is FeedConfig) ...[
                       const SizedBox(height: 10),
                       ExpansionTile(
@@ -322,7 +371,44 @@ class _TemplateEditorState extends State<TemplateEditor> {
                         children: [
                           _buildTextField('프로필 텍스트', _itemContentProfileTextController),
                           _buildTextField('프로필 이미지 URL', _itemContentProfileImageUrlController),
-                          // 필요한 필드 더 추가 가능
+                          
+                          const Divider(),
+                          const Text("아이템 타이틀 (리스트 제목)", style: TextStyle(fontWeight: FontWeight.bold)),
+                          _buildTextField('타이틀 텍스트 (예: 추천 메뉴)', _itemContentTitleImageTextController),
+                          _buildTextField('타이틀 이미지 URL (작은 아이콘)', _itemContentTitleImageUrlController),
+                          
+                          // ★ 아이템 리스트 UI
+                          const SizedBox(height: 10),
+                          const Text("아이템 리스트 (Feed B형)", style: TextStyle(fontWeight: FontWeight.bold)),
+                          if (_itemInfos.isNotEmpty)
+                            ListView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: _itemInfos.length,
+                              itemBuilder: (context, index) {
+                                final item = _itemInfos[index];
+                                return ListTile(
+                                  dense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                  title: Text(item.item),
+                                  subtitle: Text(item.itemOp),
+                                  trailing: IconButton(
+                                    icon: const Icon(Icons.delete, color: Colors.red, size: 20),
+                                    onPressed: () => _removeItem(index),
+                                  ),
+                                );
+                              },
+                            ),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed: _addItem,
+                              icon: const Icon(Icons.add),
+                              label: const Text('아이템 추가'),
+                            ),
+                          ),
+                          _buildTextField('아이템 요약 (예: 총계)', _itemContentSumController),
+                          _buildTextField('아이템 요약 값 (예: 15000원)', _itemContentSumOpController),
                         ],
                       ),
                       ExpansionTile(
@@ -330,7 +416,7 @@ class _TemplateEditorState extends State<TemplateEditor> {
                         children: [
                           _buildTextField('좋아요 수', _socialLikeCountController, isNumber: true),
                           _buildTextField('댓글 수', _socialCommentCountController, isNumber: true),
-                          // ...
+                          _buildTextField('공유 수', _socialSharedCountController, isNumber: true),
                         ],
                       ),
                       ExpansionTile(
@@ -352,7 +438,6 @@ class _TemplateEditorState extends State<TemplateEditor> {
                       const SizedBox(height: 10),
                     ],
 
-                    // 3. Commerce 전용
                     if (_currentConfig is CommerceConfig) ...[
                        Container(
                         padding: const EdgeInsets.all(10),
@@ -366,13 +451,11 @@ class _TemplateEditorState extends State<TemplateEditor> {
                        const SizedBox(height: 10),
                     ],
 
-                    // 4. Location 전용
                     if (_currentConfig is LocationConfig) ...[
                       _buildTextField('주소', _addressController),
                       const SizedBox(height: 10),
                     ],
 
-                    // 5. Text 전용
                     if (_currentConfig is TextConfig) ...[
                       _buildTextField('메시지 내용', _textController, maxLines: 3),
                       const SizedBox(height: 10),
@@ -380,7 +463,6 @@ class _TemplateEditorState extends State<TemplateEditor> {
                       const SizedBox(height: 10),
                     ],
 
-                    // 공통 링크 (TextConfig 포함)
                     _buildTextField('링크 URL', _contentLinkWebUrlController),
                     if (_currentConfig is FeedConfig)
                       _buildTextField('모바일 링크 URL (선택)', _contentLinkMobileWebUrlController),
@@ -412,7 +494,7 @@ class _TemplateEditorState extends State<TemplateEditor> {
           border: const OutlineInputBorder(),
           filled: true,
           fillColor: Colors.white,
-          isDense: true, // 높이 줄임
+          isDense: true, 
         ),
       ),
     );

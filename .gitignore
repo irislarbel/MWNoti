@@ -45,6 +45,6 @@ local.properties
 
 # iOS Secrets & Build files
 /ios/Flutter/Generated.xcconfig
-/ios/Flutter/kakao.xcconfig
+/ios/Flutter/Kakao.xcconfig
 /ios/Pods/
 /ios/.symlinks/

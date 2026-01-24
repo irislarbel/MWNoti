@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mwnoti/loading_screen.dart';
 import 'package:kakao_flutter_sdk_share/kakao_flutter_sdk_share.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mwnoti/template_models.dart';
+import 'package:mwnoti/template_models.dart' as models;
 import 'package:mwnoti/template_editor.dart';
 
 void main() {
@@ -45,38 +45,83 @@ class _MainHomePageState extends State<MainHomePage> {
     final prefs = await SharedPreferences.getInstance();
     String? jsonString = prefs.getString('saved_template_config');
     
-    TemplateConfig config;
+    models.TemplateConfig config;
     if (jsonString != null) {
-      config = TemplateConfig.fromRawJson(jsonString);
+      config = models.TemplateConfig.fromRawJson(jsonString);
     } else {
-      config = TemplateConfig.presets[0];
+      config = models.TemplateConfig.presets[0];
     }
 
     // 템플릿 종류에 따라 카카오 SDK 객체 생성
     DefaultTemplate template;
 
-    if (config is FeedConfig) {
+    if (config is models.FeedConfig) {
+      // 1. ItemContent 생성 (조건부)
+      ItemContent? itemContent;
+      if ((config.itemContentProfileText != null && config.itemContentProfileText!.isNotEmpty) ||
+          (config.itemContentItems != null && config.itemContentItems!.isNotEmpty)) {
+        itemContent = ItemContent(
+          profileText: config.itemContentProfileText?.isEmpty == true ? null : config.itemContentProfileText,
+          profileImageUrl: config.itemContentProfileImageUrl != null && config.itemContentProfileImageUrl!.isNotEmpty ? Uri.parse(config.itemContentProfileImageUrl!) : null,
+          titleImageText: config.itemContentTitleImageText?.isEmpty == true ? null : config.itemContentTitleImageText,
+          titleImageUrl: config.itemContentTitleImageUrl != null && config.itemContentTitleImageUrl!.isNotEmpty ? Uri.parse(config.itemContentTitleImageUrl!) : null,
+          titleImageCategory: config.itemContentTitleImageCategory?.isEmpty == true ? null : config.itemContentTitleImageCategory,
+          items: config.itemContentItems?.map((e) => ItemInfo(item: e.item, itemOp: e.itemOp)).toList(),
+          sum: config.itemContentSum?.isEmpty == true ? null : config.itemContentSum,
+          sumOp: config.itemContentSumOp?.isEmpty == true ? null : config.itemContentSumOp,
+        );
+      }
+
+      // 2. Social 생성 (조건부)
+      Social? social;
+      if (config.socialLikeCount != null || config.socialCommentCount != null || config.socialSharedCount != null || config.socialViewCount != null || config.socialSubscriberCount != null) {
+        social = Social(
+          likeCount: config.socialLikeCount,
+          commentCount: config.socialCommentCount,
+          sharedCount: config.socialSharedCount,
+          viewCount: config.socialViewCount,
+          subscriberCount: config.socialSubscriberCount,
+        );
+      }
+
+      // 3. Buttons 생성 (조건부)
+      List<Button> buttons = [];
+      if (config.buttons1Title != null && config.buttons1Title!.isNotEmpty) {
+        buttons.add(Button(
+          title: config.buttons1Title!,
+          link: Link(
+            webUrl: config.buttons1LinkWebUrl != null && config.buttons1LinkWebUrl!.isNotEmpty ? Uri.parse(config.buttons1LinkWebUrl!) : null,
+            mobileWebUrl: config.buttons1LinkMobileWebUrl != null && config.buttons1LinkMobileWebUrl!.isNotEmpty ? Uri.parse(config.buttons1LinkMobileWebUrl!) : null,
+          ),
+        ));
+      }
+      if (config.buttons2Title != null && config.buttons2Title!.isNotEmpty) {
+        buttons.add(Button(
+          title: config.buttons2Title!,
+          link: Link(
+            webUrl: config.buttons2LinkWebUrl != null && config.buttons2LinkWebUrl!.isNotEmpty ? Uri.parse(config.buttons2LinkWebUrl!) : null,
+            mobileWebUrl: config.buttons2LinkMobileWebUrl != null && config.buttons2LinkMobileWebUrl!.isNotEmpty ? Uri.parse(config.buttons2LinkMobileWebUrl!) : null,
+          ),
+        ));
+      }
+
       template = FeedTemplate(
         content: Content(
-          title: config.contentTitle ?? '제목 없음',
-          description: config.contentDescription ?? '내용 없음',
+          title: config.contentTitle ?? '',
+          description: config.contentDescription,
           imageUrl: Uri.parse(config.contentImageUrl ?? ''),
+          imageWidth: config.contentImageWidth,
+          imageHeight: config.contentImageHeight,
           link: Link(
-            webUrl: Uri.parse(config.contentLinkWebUrl ?? ''), 
-            mobileWebUrl: Uri.parse(config.contentLinkMobileWebUrl ?? '')
+            webUrl: config.contentLinkWebUrl != null && config.contentLinkWebUrl!.isNotEmpty ? Uri.parse(config.contentLinkWebUrl!) : null, 
+            mobileWebUrl: config.contentLinkMobileWebUrl != null && config.contentLinkMobileWebUrl!.isNotEmpty ? Uri.parse(config.contentLinkMobileWebUrl!) : null
           ),
         ),
-        buttons: [
-          Button(
-            title: '자세히 보기', 
-            link: Link(
-              webUrl: Uri.parse(config.contentLinkWebUrl ?? ''), 
-              mobileWebUrl: Uri.parse(config.contentLinkMobileWebUrl ?? '')
-            )
-          ),
-        ],
+        itemContent: itemContent,
+        social: social,
+        buttons: buttons.isNotEmpty ? buttons : null,
       );
-    } else if (config is CommerceConfig) {
+    } else if (config is models.CommerceConfig) {
       template = CommerceTemplate(
         content: Content(
           title: config.title,
@@ -92,7 +137,7 @@ class _MainHomePageState extends State<MainHomePage> {
           Button(title: '구매하기', link: Link(webUrl: Uri.parse(config.webUrl), mobileWebUrl: Uri.parse(config.webUrl))),
         ],
       );
-    } else if (config is LocationConfig) {
+    } else if (config is models.LocationConfig) {
       template = LocationTemplate(
         address: config.address,
         addressTitle: config.addressTitle,
@@ -106,7 +151,7 @@ class _MainHomePageState extends State<MainHomePage> {
           Button(title: '위치 보기', link: Link(webUrl: Uri.parse(config.webUrl), mobileWebUrl: Uri.parse(config.webUrl))),
         ],
       );
-    } else if (config is TextConfig) {
+    } else if (config is models.TextConfig) {
       template = TextTemplate(
         text: config.text,
         link: Link(webUrl: Uri.parse(config.webUrl), mobileWebUrl: Uri.parse(config.webUrl)),

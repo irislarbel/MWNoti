@@ -21,6 +21,8 @@ class _TemplateEditorState extends State<TemplateEditor> {
   final _contentTitleController = TextEditingController();
   final _contentDescriptionController = TextEditingController();
   final _contentImageUrlController = TextEditingController();
+  final _contentImageWidthController = TextEditingController();
+  final _contentImageHeightController = TextEditingController();
   final _contentLinkWebUrlController = TextEditingController();
   final _contentLinkMobileWebUrlController = TextEditingController();
 
@@ -44,7 +46,6 @@ class _TemplateEditorState extends State<TemplateEditor> {
   final _socialSubscriberCountController = TextEditingController();
 
   // buttons
-  final _buttonTitleController = TextEditingController();
   final _buttons1TitleController = TextEditingController();
   final _buttons1LinkWebUrlController = TextEditingController();
   final _buttons1LinkMobileWebUrlController = TextEditingController();
@@ -68,13 +69,13 @@ class _TemplateEditorState extends State<TemplateEditor> {
     
     for (var c in [
       _contentTitleController, _contentDescriptionController, _contentImageUrlController,
+      _contentImageWidthController, _contentImageHeightController,
       _contentLinkWebUrlController, _contentLinkMobileWebUrlController,
       _itemContentProfileTextController, _itemContentProfileImageUrlController,
       _itemContentTitleImageTextController, _itemContentTitleImageUrlController,
       _itemContentTitleImageCategoryController, _itemContentSumController, _itemContentSumOpController,
       _socialLikeCountController, _socialCommentCountController, _socialSharedCountController,
       _socialViewCountController, _socialSubscriberCountController,
-      _buttonTitleController,
       _buttons1TitleController, _buttons1LinkWebUrlController, _buttons1LinkMobileWebUrlController,
       _buttons2TitleController, _buttons2LinkWebUrlController, _buttons2LinkMobileWebUrlController,
       _regularPriceController, _discountPriceController, _addressController, _textController, _textButtonTitleController
@@ -87,13 +88,13 @@ class _TemplateEditorState extends State<TemplateEditor> {
   void dispose() {
     for (var c in [
       _contentTitleController, _contentDescriptionController, _contentImageUrlController,
+      _contentImageWidthController, _contentImageHeightController,
       _contentLinkWebUrlController, _contentLinkMobileWebUrlController,
       _itemContentProfileTextController, _itemContentProfileImageUrlController,
       _itemContentTitleImageTextController, _itemContentTitleImageUrlController,
       _itemContentTitleImageCategoryController, _itemContentSumController, _itemContentSumOpController,
       _socialLikeCountController, _socialCommentCountController, _socialSharedCountController,
       _socialViewCountController, _socialSubscriberCountController,
-      _buttonTitleController,
       _buttons1TitleController, _buttons1LinkWebUrlController, _buttons1LinkMobileWebUrlController,
       _buttons2TitleController, _buttons2LinkWebUrlController, _buttons2LinkMobileWebUrlController,
       _regularPriceController, _discountPriceController, _addressController, _textController, _textButtonTitleController
@@ -125,6 +126,8 @@ class _TemplateEditorState extends State<TemplateEditor> {
       _contentTitleController.text = config.contentTitle ?? '';
       _contentDescriptionController.text = config.contentDescription ?? '';
       _contentImageUrlController.text = config.contentImageUrl ?? '';
+      _contentImageWidthController.text = config.contentImageWidth?.toString() ?? '';
+      _contentImageHeightController.text = config.contentImageHeight?.toString() ?? '';
       _contentLinkWebUrlController.text = config.contentLinkWebUrl ?? '';
       _contentLinkMobileWebUrlController.text = config.contentLinkMobileWebUrl ?? '';
       
@@ -146,7 +149,6 @@ class _TemplateEditorState extends State<TemplateEditor> {
       _socialViewCountController.text = config.socialViewCount?.toString() ?? '';
       _socialSubscriberCountController.text = config.socialSubscriberCount?.toString() ?? '';
       
-      _buttonTitleController.text = config.buttonTitle ?? '';
       _buttons1TitleController.text = config.buttons1Title ?? '';
       _buttons1LinkWebUrlController.text = config.buttons1LinkWebUrl ?? '';
       _buttons1LinkMobileWebUrlController.text = config.buttons1LinkMobileWebUrl ?? '';
@@ -180,6 +182,8 @@ class _TemplateEditorState extends State<TemplateEditor> {
         contentTitle: _contentTitleController.text,
         contentDescription: _contentDescriptionController.text,
         contentImageUrl: _contentImageUrlController.text,
+        contentImageWidth: int.tryParse(_contentImageWidthController.text),
+        contentImageHeight: int.tryParse(_contentImageHeightController.text),
         contentLinkWebUrl: _contentLinkWebUrlController.text,
         contentLinkMobileWebUrl: _contentLinkMobileWebUrlController.text,
         
@@ -198,8 +202,6 @@ class _TemplateEditorState extends State<TemplateEditor> {
         socialSharedCount: int.tryParse(_socialSharedCountController.text),
         socialViewCount: int.tryParse(_socialViewCountController.text),
         socialSubscriberCount: int.tryParse(_socialSubscriberCountController.text),
-        
-        buttonTitle: _buttonTitleController.text.isEmpty ? null : _buttonTitleController.text,
         
         buttons1Title: _buttons1TitleController.text.isEmpty ? null : _buttons1TitleController.text,
         buttons1LinkWebUrl: _buttons1LinkWebUrlController.text.isEmpty ? null : _buttons1LinkWebUrlController.text,
@@ -362,6 +364,16 @@ class _TemplateEditorState extends State<TemplateEditor> {
                       const SizedBox(height: 10),
                       _buildTextField('이미지 URL', _contentImageUrlController),
                       const SizedBox(height: 10),
+                      if (_currentConfig is FeedConfig) ...[
+                        Row(
+                          children: [
+                            Expanded(child: _buildTextField('이미지 너비 (선택)', _contentImageWidthController, isNumber: true)),
+                            const SizedBox(width: 10),
+                            Expanded(child: _buildTextField('이미지 높이 (선택)', _contentImageHeightController, isNumber: true)),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                      ],
                     ],
 
                     if (_currentConfig is FeedConfig) ...[
@@ -375,6 +387,7 @@ class _TemplateEditorState extends State<TemplateEditor> {
                           const Divider(),
                           const Text("아이템 타이틀 (리스트 제목)", style: TextStyle(fontWeight: FontWeight.bold)),
                           _buildTextField('타이틀 텍스트 (예: 추천 메뉴)', _itemContentTitleImageTextController),
+                          _buildTextField('타이틀 카테고리 (예: 디저트)', _itemContentTitleImageCategoryController),
                           _buildTextField('타이틀 이미지 URL (작은 아이콘)', _itemContentTitleImageUrlController),
                           
                           // ★ 아이템 리스트 UI
@@ -417,14 +430,13 @@ class _TemplateEditorState extends State<TemplateEditor> {
                           _buildTextField('좋아요 수', _socialLikeCountController, isNumber: true),
                           _buildTextField('댓글 수', _socialCommentCountController, isNumber: true),
                           _buildTextField('공유 수', _socialSharedCountController, isNumber: true),
+                          _buildTextField('조회 수', _socialViewCountController, isNumber: true),
+                          _buildTextField('구독자 수', _socialSubscriberCountController, isNumber: true),
                         ],
                       ),
                       ExpansionTile(
                         title: const Text("버튼 설정 (최대 2개)"),
                         children: [
-                          const Text("기본 버튼 (자세히 보기) 이름 변경"),
-                          _buildTextField('버튼 이름', _buttonTitleController),
-                          const Divider(),
                           const Text("추가 버튼 1"),
                           _buildTextField('버튼 1 이름', _buttons1TitleController),
                           _buildTextField('버튼 1 웹 링크', _buttons1LinkWebUrlController),
@@ -433,6 +445,7 @@ class _TemplateEditorState extends State<TemplateEditor> {
                           const Text("추가 버튼 2"),
                           _buildTextField('버튼 2 이름', _buttons2TitleController),
                           _buildTextField('버튼 2 웹 링크', _buttons2LinkWebUrlController),
+                          _buildTextField('버튼 2 모바일 링크', _buttons2LinkMobileWebUrlController),
                         ],
                       ),
                       const SizedBox(height: 10),

@@ -64,7 +64,6 @@ abstract class TemplateConfig {
       socialSharedCount: 3,
       socialViewCount: 4,
       socialSubscriberCount: 5,
-      buttonTitle: '',
       buttons1Title: '버튼1(없애기가능)',
       buttons1LinkWebUrl: 'https://youtube.com',
       buttons1LinkMobileWebUrl: 'https://youtube.com',
@@ -132,9 +131,6 @@ class FeedConfig extends TemplateConfig {
   int? socialViewCount;
   int? socialSubscriberCount;
 
-  // buttonTitle
-  String? buttonTitle;
-
   // buttons1
   String? buttons1Title;
   Link? buttons1Link;
@@ -173,7 +169,6 @@ class FeedConfig extends TemplateConfig {
     this.socialSharedCount,
     this.socialViewCount,
     this.socialSubscriberCount,
-    this.buttonTitle,
     this.buttons1Title,
     this.buttons1Link,
     this.buttons1LinkWebUrl,
@@ -214,9 +209,6 @@ class FeedConfig extends TemplateConfig {
       'sharedCount': socialSharedCount,
       'viewCount': socialViewCount,
       'subscriberCount': socialSubscriberCount,
-    },
-    'buttonTitle': {
-      'buttonTitle': buttonTitle
     },
     'buttons': {
       'button1': {
@@ -267,8 +259,6 @@ class FeedConfig extends TemplateConfig {
       socialSharedCount: social?['sharedCount'],
       socialViewCount: social?['viewCount'],
       socialSubscriberCount: social?['subscriberCount'],
-      
-      buttonTitle: json['buttonTitle']?['buttonTitle'],
       
       buttons1Title: buttons?['button1']?['title'],
       buttons1LinkWebUrl: buttons?['button1']?['link']?['webUrl'],

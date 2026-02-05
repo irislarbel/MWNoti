@@ -108,13 +108,13 @@ class _MainHomePageState extends State<MainHomePage> {
       template = FeedTemplate(
         content: Content(
           title: config.contentTitle ?? '',
-          description: config.contentDescription,
+          description: (config.contentDescription == null || config.contentDescription!.isEmpty) ? null : config.contentDescription,
           imageUrl: Uri.parse(config.contentImageUrl ?? ''),
           imageWidth: config.contentImageWidth,
           imageHeight: config.contentImageHeight,
           link: Link(
-            webUrl: config.contentLinkWebUrl != null && config.contentLinkWebUrl!.isNotEmpty ? Uri.parse(config.contentLinkWebUrl!) : null, 
-            mobileWebUrl: config.contentLinkMobileWebUrl != null && config.contentLinkMobileWebUrl!.isNotEmpty ? Uri.parse(config.contentLinkMobileWebUrl!) : null
+            webUrl: (config.contentLinkWebUrl == null || config.contentLinkWebUrl!.isEmpty) ? null : Uri.parse(config.contentLinkWebUrl!), 
+            mobileWebUrl: (config.contentLinkMobileWebUrl == null || config.contentLinkMobileWebUrl!.isEmpty) ? null : Uri.parse(config.contentLinkMobileWebUrl!)
           ),
         ),
         itemContent: itemContent,
@@ -125,9 +125,12 @@ class _MainHomePageState extends State<MainHomePage> {
       template = CommerceTemplate(
         content: Content(
           title: config.title,
-          description: config.description,
+          description: config.description.isEmpty ? null : config.description,
           imageUrl: Uri.parse(config.imageUrl),
-          link: Link(webUrl: Uri.parse(config.webUrl), mobileWebUrl: Uri.parse(config.webUrl)),
+          link: Link(
+            webUrl: config.webUrl.isEmpty ? null : Uri.parse(config.webUrl), 
+            mobileWebUrl: config.webUrl.isEmpty ? null : Uri.parse(config.webUrl)
+          ),
         ),
         commerce: Commerce(
           regularPrice: config.regularPrice,
@@ -140,12 +143,15 @@ class _MainHomePageState extends State<MainHomePage> {
     } else if (config is models.LocationConfig) {
       template = LocationTemplate(
         address: config.address,
-        addressTitle: config.addressTitle,
+        addressTitle: config.addressTitle?.isEmpty == true ? null : config.addressTitle,
         content: Content(
           title: config.title,
-          description: config.description,
+          description: config.description.isEmpty ? null : config.description,
           imageUrl: Uri.parse(config.imageUrl),
-          link: Link(webUrl: Uri.parse(config.webUrl), mobileWebUrl: Uri.parse(config.webUrl)),
+          link: Link(
+            webUrl: config.webUrl.isEmpty ? null : Uri.parse(config.webUrl), 
+            mobileWebUrl: config.webUrl.isEmpty ? null : Uri.parse(config.webUrl)
+          ),
         ),
         buttons: [
           Button(title: '위치 보기', link: Link(webUrl: Uri.parse(config.webUrl), mobileWebUrl: Uri.parse(config.webUrl))),
@@ -154,8 +160,11 @@ class _MainHomePageState extends State<MainHomePage> {
     } else if (config is models.TextConfig) {
       template = TextTemplate(
         text: config.text,
-        link: Link(webUrl: Uri.parse(config.webUrl), mobileWebUrl: Uri.parse(config.webUrl)),
-        buttonTitle: config.buttonTitle,
+        link: Link(
+          webUrl: config.webUrl.isEmpty ? null : Uri.parse(config.webUrl), 
+          mobileWebUrl: config.webUrl.isEmpty ? null : Uri.parse(config.webUrl)
+        ),
+        buttonTitle: config.buttonTitle.isEmpty ? null : config.buttonTitle,
       );
     } else {
       // Fallback

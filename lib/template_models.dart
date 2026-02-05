@@ -33,6 +33,17 @@ abstract class TemplateConfig {
   static TemplateConfig fromRawJson(String str) => TemplateConfig.fromJson(json.decode(str));
   String toRawJson() => json.encode(toJson());
 
+  static void _compact(Map<String, dynamic> map) {
+    map.removeWhere((key, value) {
+      if (value == null) return true;
+      if (value is Map<String, dynamic>) {
+        _compact(value);
+        return value.isEmpty;
+      }
+      return false;
+    });
+  }
+
 
   // 프리셋별 데이터 기본값
 
@@ -42,34 +53,8 @@ abstract class TemplateConfig {
       contentTitle: '개인 텀블러 사용으로 환경보호에 동참해 주세요! 음료 가격을 할인해 드립니다.',
       contentDescription: '텀블러에 음료를 담아 가실 경우, 500원을 할인해 드립니다. 텀블러 증정 여름 한정 메뉴도 만나보세요.',
       contentImageUrl: 'https://picsum.photos/id/1/600/600',
-      contentImageWidth: 600,
-      contentImageHeight: 600,
       contentLinkWebUrl: 'https://naver.com',
       contentLinkMobileWebUrl: 'https://naver.com',
-      itemContentProfileText: '주문해 주셔서 감사합니다.',
-      itemContentProfileImageUrl: 'https://picsum.photos/id/2/600/600',
-      itemContentTitleImageText: '[신제품] 브라우니',
-      itemContentTitleImageUrl: 'https://picsum.photos/id/3/600/600',
-      itemContentTitleImageCategory: '디저트',
-      itemContentItems: [
-        ItemInfo(item: '데이터1', itemOp: '설명1'),
-        ItemInfo(item: '데이터2', itemOp: '설명2'),
-        ItemInfo(item: '데이터3', itemOp: '설명3'),
-        ItemInfo(item: '데이터4', itemOp: '설명4'),
-        ItemInfo(item: '데이터5', itemOp: '설명5')],
-      itemContentSum: '요약?정리?',
-      itemContentSumOp: 'ㅇㅇ',
-      socialLikeCount: 1,
-      socialCommentCount: 2,
-      socialSharedCount: 3,
-      socialViewCount: 4,
-      socialSubscriberCount: 5,
-      buttons1Title: '버튼1(없애기가능)',
-      buttons1LinkWebUrl: 'https://youtube.com',
-      buttons1LinkMobileWebUrl: 'https://youtube.com',
-      buttons2Title: '버튼2(이거도)',
-      buttons2LinkWebUrl: 'https://youtube.com',
-      buttons2LinkMobileWebUrl: 'https://youtube.com',
     ),
     // 2. 쇼핑 (가격 포함)
     CommerceConfig(
@@ -180,53 +165,57 @@ class FeedConfig extends TemplateConfig {
   }) : super('FEED');
 
   @override
-  Map<String, dynamic> toJson() => {
-    'type': type,
-    'content': {
-      'title': contentTitle,
-      'imageUrl': contentImageUrl,
-      'imageWidth': contentImageWidth,
-      'imageHeight': contentImageHeight,
-      'description': contentDescription,
-      'link': {
-        'webUrl': contentLinkWebUrl,
-        'mobileWebUrl': contentLinkMobileWebUrl,
-      },
-    },
-    'itemContent': {
-      'profileText': itemContentProfileText,
-      'profileImageUrl': itemContentProfileImageUrl,
-      'titleImageText': itemContentTitleImageText,
-      'titleImageUrl': itemContentTitleImageUrl,
-      'titleImageCategory': itemContentTitleImageCategory,
-      'items': itemContentItems,
-      'sum': itemContentSum,
-      'sumOp': itemContentSumOp,
-    },
-    'social': {
-      'likeCount': socialLikeCount,
-      'commentCount': socialCommentCount,
-      'sharedCount': socialSharedCount,
-      'viewCount': socialViewCount,
-      'subscriberCount': socialSubscriberCount,
-    },
-    'buttons': {
-      'button1': {
-        'title': buttons1Title,
+  Map<String, dynamic> toJson() {
+    final map = {
+      'type': type,
+      'content': {
+        'title': contentTitle,
+        'imageUrl': contentImageUrl,
+        'imageWidth': contentImageWidth,
+        'imageHeight': contentImageHeight,
+        'description': contentDescription,
         'link': {
-          'webUrl': buttons1LinkWebUrl,
-          'mobileWebUrl': buttons1LinkMobileWebUrl,
-        }
+          'webUrl': contentLinkWebUrl,
+          'mobileWebUrl': contentLinkMobileWebUrl,
+        },
       },
-      'button2': {
-        'title': buttons2Title,
-        'link': {
-          'webUrl': buttons2LinkWebUrl,
-          'mobileWebUrl': buttons2LinkMobileWebUrl,
+      'itemContent': {
+        'profileText': itemContentProfileText,
+        'profileImageUrl': itemContentProfileImageUrl,
+        'titleImageText': itemContentTitleImageText,
+        'titleImageUrl': itemContentTitleImageUrl,
+        'titleImageCategory': itemContentTitleImageCategory,
+        'items': itemContentItems?.map((e) => e.toJson()).toList(),
+        'sum': itemContentSum,
+        'sumOp': itemContentSumOp,
+      },
+      'social': {
+        'likeCount': socialLikeCount,
+        'commentCount': socialCommentCount,
+        'sharedCount': socialSharedCount,
+        'viewCount': socialViewCount,
+        'subscriberCount': socialSubscriberCount,
+      },
+      'buttons': {
+        'button1': {
+          'title': buttons1Title,
+          'link': {
+            'webUrl': buttons1LinkWebUrl,
+            'mobileWebUrl': buttons1LinkMobileWebUrl,
+          }
+        },
+        'button2': {
+          'title': buttons2Title,
+          'link': {
+            'webUrl': buttons2LinkWebUrl,
+            'mobileWebUrl': buttons2LinkMobileWebUrl,
+          }
         }
       }
-    }
-  };
+    };
+    TemplateConfig._compact(map);
+    return map;
+  }
 
   factory FeedConfig.fromJson(Map<String, dynamic> json) {
     final content = json['content'] as Map<String, dynamic>?;
@@ -290,15 +279,19 @@ class CommerceConfig extends TemplateConfig {
   }) : super('COMMERCE');
 
   @override
-  Map<String, dynamic> toJson() => {
-    'type': type,
-    'title': title,
-    'description': description,
-    'imageUrl': imageUrl,
-    'webUrl': webUrl,
-    'regularPrice': regularPrice,
-    'discountPrice': discountPrice,
-  };
+  Map<String, dynamic> toJson() {
+    final map = {
+      'type': type,
+      'title': title,
+      'description': description,
+      'imageUrl': imageUrl,
+      'webUrl': webUrl,
+      'regularPrice': regularPrice,
+      'discountPrice': discountPrice,
+    };
+    TemplateConfig._compact(map);
+    return map;
+  }
 
   factory CommerceConfig.fromJson(Map<String, dynamic> json) {
     return CommerceConfig(
@@ -331,15 +324,19 @@ class LocationConfig extends TemplateConfig {
   }) : super('LOCATION');
 
   @override
-  Map<String, dynamic> toJson() => {
-    'type': type,
-    'title': title,
-    'description': description,
-    'imageUrl': imageUrl,
-    'webUrl': webUrl,
-    'address': address,
-    'addressTitle': addressTitle,
-  };
+  Map<String, dynamic> toJson() {
+    final map = {
+      'type': type,
+      'title': title,
+      'description': description,
+      'imageUrl': imageUrl,
+      'webUrl': webUrl,
+      'address': address,
+      'addressTitle': addressTitle,
+    };
+    TemplateConfig._compact(map);
+    return map;
+  }
 
   factory LocationConfig.fromJson(Map<String, dynamic> json) {
     return LocationConfig(
@@ -366,12 +363,16 @@ class TextConfig extends TemplateConfig {
   }) : super('TEXT');
 
   @override
-  Map<String, dynamic> toJson() => {
-    'type': type,
-    'text': text,
-    'webUrl': webUrl,
-    'buttonTitle': buttonTitle,
-  };
+  Map<String, dynamic> toJson() {
+    final map = {
+      'type': type,
+      'text': text,
+      'webUrl': webUrl,
+      'buttonTitle': buttonTitle,
+    };
+    TemplateConfig._compact(map);
+    return map;
+  }
 
   factory TextConfig.fromJson(Map<String, dynamic> json) {
     return TextConfig(
